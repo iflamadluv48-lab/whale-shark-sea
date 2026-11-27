@@ -1,0 +1,5 @@
+{
+  "name": "whale-shark-sea",
+  "owner": { "name": "iflamadluv48-lab" },
+  "plugins": [{ "name": "whale-shark-sea", "source": "./" }]
+}
