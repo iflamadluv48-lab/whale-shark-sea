@@ -6,7 +6,7 @@ import { makeColors } from './make-colors.js'
 import { SCENE } from './scene'
 
 const STORE_KEY = 'prefs'
-const DEFAULT_PREFS: SoundPrefs = { isOn: true, volume: 60, isBandHidden: false, scheme: 'auto' }
+const DEFAULT_PREFS: SoundPrefs = { isOn: true, volume: 60, isBandHidden: false, scheme: 'dark' }
 const prefsAtom = atom({ plugin: 'whale-shark-sea', key: 'prefs' } as const, DEFAULT_PREFS)
 
 // 낮에는 햇빛 드는 청록 바다, 밤에는 깊은 남색 바다.
