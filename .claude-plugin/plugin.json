@@ -1,6 +1,6 @@
 {
   "name": "whale-shark-sea",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "고래상어·만타가오리·혹등고래가 헤엄치는 바다 테마 (소리 켜기/끄기·음량 조절 포함)",
   "types": "./types/index.d.ts",
   "license": "MIT",

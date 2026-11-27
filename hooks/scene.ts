@@ -19,7 +19,9 @@ function spots(): string {
     const t = x / 560
     const top = 52 - 10 * t + 40 * t * t
     const bottom = 150 - 40 * t
-    if (y < top + 6 || y > bottom - 22) {
+    // 눈과 입 주변은 비워서 표정이 또렷하게
+    const nearFace = x < 100 && y > 80
+    if (y < top + 6 || y > bottom - 22 || nearFace) {
       continue
     }
     const r = (2.2 + rand() * 2.6) * (1 - t * 0.45)
@@ -39,6 +41,30 @@ function stripes(): string {
     out.push(`<path d="M${x} ${top.toFixed(0)} Q${x - 6} ${((top + bottom) / 2).toFixed(0)} ${x - 2} ${bottom.toFixed(0)}"/>`)
   }
   return out.join('')
+}
+
+// 아주 짙은 네이비 작은 물고기 무리. dir 1 = 오른쪽으로, -1 = 왼쪽으로.
+function school(cx: number, cy: number, count: number, seed: number, dir: 1 | -1, secs: number, delay: number, scale: number): string {
+  let n = seed
+  const rand = () => {
+    n = (n * 16807) % 2147483647
+    return (n - 1) / 2147483646
+  }
+  const fish: string[] = []
+  for (let i = 0; i < count; i++) {
+    // 앞이 뾰족한 물방울 모양 무리
+    const along = (rand() - 0.5) * 220
+    const spread = 70 * (1 - Math.abs(along) / 160)
+    const y = (rand() - 0.5) * Math.max(20, spread)
+    const s2 = 0.8 + rand() * 0.45
+    const bob = (2.4 + rand() * 1.6).toFixed(1)
+    const lag = (rand() * 3).toFixed(1)
+    fish.push(
+      `<g transform="translate(${along.toFixed(0)} ${y.toFixed(0)}) scale(${s2.toFixed(2)})"><g class="fb" style="animation-duration:${bob}s;animation-delay:-${lag}s"><use href="#fish"/></g></g>`,
+    )
+  }
+  const flip = dir === 1 ? '' : ' scale(-1 1)'
+  return `<g transform="translate(${cx} ${cy})${flip} scale(${scale})"><g class="${dir === 1 ? 'swimR' : 'swimL'}" style="animation-duration:${secs}s;animation-delay:-${delay}s"><g class="sway">${fish.join('')}</g></g></g>`
 }
 
 function bubbles(): string {
@@ -62,21 +88,23 @@ export const SCENE = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" heigh
 .ray{fill:#ffffff;opacity:.22}
 .caus{fill:none;stroke:#ffffff;stroke-width:3;opacity:.25}
 .ws{fill:#2c5a75}.wsb{fill:#d9eef4}.wsl{fill:none;stroke:#e6f6fa;stroke-width:2.4;opacity:.7}
-.wsd{fill:#eaf8fb;opacity:.95}.wsm{fill:none;stroke:#173c52;stroke-width:3;stroke-linecap:round}
+.wsd{fill:#eaf8fb;opacity:.95}.wse{fill:#0b2233}.wsg{fill:#cfe9f2}.wsm{fill:none;stroke:#173c52;stroke-width:3;stroke-linecap:round}
 .mt{fill:#1d4762}.mtb{fill:#e3f1f5}.mtl{fill:none;stroke:#1d4762;stroke-width:3;stroke-linecap:round}
 .hb{fill:#1f6a8a;opacity:.38}
 .bub{fill:#ffffff;fill-opacity:.35;stroke:#ffffff;stroke-opacity:.7;stroke-width:1.2}
 .floor{fill:#0f5a7c;opacity:.55}
+.fish{fill:#0a1a33}
 @media (prefers-color-scheme: dark){
 .w0{stop-color:#103a5c}.w1{stop-color:#0a2542}.w2{stop-color:#05152a}.w3{stop-color:#020a15}
 .ray{fill:#8fd8ff;opacity:.07}
 .caus{stroke:#8fd8ff;opacity:.1}
 .ws{fill:#1c3e57}.wsb{fill:#5c8aa3}.wsl{stroke:#a7d3e6;opacity:.45}
-.wsd{fill:#b7e1f0;opacity:.75}.wsm{stroke:#0a1d2c}
+.wsd{fill:#b7e1f0;opacity:.75}.wse{fill:#050f18}.wsg{fill:#8fc0d4}.wsm{stroke:#0a1d2c}
 .mt{fill:#1a3b55}.mtb{fill:#6d9ab2}.mtl{stroke:#1a3b55}
 .hb{fill:#1a5079;opacity:.6}
 .bub{fill:#8fd8ff;fill-opacity:.12;stroke:#8fd8ff;stroke-opacity:.45}
 .floor{fill:#020a14;opacity:.7}
+.fish{fill:#01050d}
 }
 .rays{animation:rays 14s ease-in-out infinite alternate}
 @keyframes rays{from{opacity:.55}to{opacity:1}}
@@ -95,10 +123,17 @@ export const SCENE = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" heigh
 .whale{animation:whale 110s ease-in-out infinite}
 @keyframes whale{0%{transform:translate(0,0)}50%{transform:translate(120px,18px)}100%{transform:translate(0,0)}}
 .bub{transform-box:fill-box;animation-name:rise;animation-timing-function:linear;animation-iteration-count:infinite;opacity:.8}
+.swimR,.swimL{animation-name:swim;animation-timing-function:linear;animation-iteration-count:infinite}
+@keyframes swim{from{transform:translateX(-1300px)}to{transform:translateX(1300px)}}
+.sway{animation:sway 7s ease-in-out infinite alternate}
+@keyframes sway{from{transform:translate(0,-18px)}to{transform:translate(0,18px)}}
+.fb{animation-name:fb;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}
+@keyframes fb{from{transform:translate(-3px,-2px)}to{transform:translate(3px,2px)}}
 @keyframes rise{from{transform:translateY(0)}to{transform:translateY(-1050px)}}
 svg svg{overflow:visible}
 </style>
 <defs>
+<path id="fish" class="fish" d="M-8 0 C-4 -4.2 4 -4.6 9 -0.6 L10 0 L9 0.6 C4 4.6 -4 4.2 -8 0 Z M-7 0 L-13 -4.5 L-11.5 0 L-13 4.5 Z"/>
 <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
 <stop offset="0" class="w0"/><stop offset=".35" class="w1"/><stop offset=".75" class="w2"/><stop offset="1" class="w3"/>
 </linearGradient>
@@ -117,6 +152,10 @@ svg svg{overflow:visible}
 </g>
 <path class="floor" d="M0 930 Q200 900 420 925 T860 915 T1260 930 T1600 912 L1600 1000 L0 1000 Z"/>
 ${bubbles()}
+${school(700, 330, 18, 11, 1, 34, 5, 1.7)}
+${school(900, 590, 24, 23, -1, 42, 18, 1.6)}
+${school(800, 790, 16, 37, 1, 48, 30, 1.3)}
+${school(820, 450, 12, 53, -1, 56, 9, 1.1)}
 </svg>
 <svg x="0" y="5%" width="42%" height="15%" viewBox="0 0 560 190" preserveAspectRatio="xMinYMin meet">
 <g class="whale">
@@ -138,8 +177,9 @@ ${bubbles()}
 <path class="wsb" d="M8 122 C40 150 100 160 160 160 C300 162 430 135 560 106 L560 108 C430 140 290 170 140 166 C50 164 12 150 8 122 Z"/>
 <g class="wsl">${stripes()}<path d="M140 74 C300 66 430 82 556 100"/><path d="M150 96 C300 92 430 98 556 104"/></g>
 <g class="wsd">${spots()}</g>
-<path class="wsm" d="M4 114 Q34 120 70 116"/>
-<circle class="wsm" cx="64" cy="94" r="3"/>
+<path class="wsm" d="M3 110 C14 113 30 114 44 112" style="stroke-width:2.4"/>
+<circle class="wse" cx="58" cy="102" r="3.2"/>
+<circle class="wsg" cx="59" cy="101" r="1"/>
 </g>
 </g>
 </svg>
