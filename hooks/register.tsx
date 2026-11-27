@@ -6,7 +6,7 @@ import { makeColors } from './make-colors.js'
 import { SCENE } from './scene'
 
 const STORE_KEY = 'prefs'
-const DEFAULT_PREFS: SoundPrefs = { isOn: true, volume: 60, isBandHidden: false }
+const DEFAULT_PREFS: SoundPrefs = { isOn: true, volume: 60, isBandHidden: false, scheme: 'auto' }
 const prefsAtom = atom({ plugin: 'whale-shark-sea', key: 'prefs' } as const, DEFAULT_PREFS)
 
 // 낮에는 햇빛 드는 청록 바다, 밤에는 깊은 남색 바다.
@@ -131,12 +131,14 @@ async function loadPrefs(stored: unknown): Promise<SoundPrefs> {
     isOn: typeof p.isOn === 'boolean' ? p.isOn : DEFAULT_PREFS.isOn,
     volume: typeof p.volume === 'number' ? clamp(Math.round(p.volume), 0, 100) : DEFAULT_PREFS.volume,
     isBandHidden: typeof p.isBandHidden === 'boolean' ? p.isBandHidden : false,
+    scheme: p.scheme === 'light' || p.scheme === 'dark' ? p.scheme : 'auto',
   }
 }
 
 async function applyTheme($: EngineInterface, prefs: SoundPrefs): Promise<void> {
   const hasSound = prefs.isOn && prefs.volume > 0
-  const full: ThemeSetArgs = { ...BASE, style: STYLE, ...(hasSound ? { sound: makeSound(prefs.volume) } : {}) }
+  const base: ThemeSetArgs = prefs.scheme === 'auto' ? BASE : { ...BASE, overrideColorScheme: prefs.scheme }
+  const full: ThemeSetArgs = { ...base, style: STYLE, ...(hasSound ? { sound: makeSound(prefs.volume) } : {}) }
 
   try {
     const set = await $.theme.set(full)
@@ -146,10 +148,10 @@ async function applyTheme($: EngineInterface, prefs: SoundPrefs): Promise<void> 
   } catch (error) {
     $.ui.log(String(error))
     try {
-      await $.theme.set({ ...BASE, style: STYLE })
+      await $.theme.set({ ...base, style: STYLE })
     } catch (again) {
       $.ui.log(String(again))
-      await $.theme.set(BASE)
+      await $.theme.set(base)
     }
   }
 }
@@ -218,7 +220,11 @@ export const register: Register = on => {
 
     return (
       <Box flexDirection="row" gap={1}>
-        <Text dimColor>🐋 바다 소리</Text>
+        <Text dimColor>🐋 바다</Text>
+        <Button key="light" label="☀️ 낮" variant={prefs.scheme === 'light' ? 'primary' : 'secondary'} onPress={() => change($, p => ({ ...p, scheme: 'light' }))} />
+        <Button key="dark" label="🌙 밤" variant={prefs.scheme === 'dark' ? 'primary' : 'secondary'} onPress={() => change($, p => ({ ...p, scheme: 'dark' }))} />
+        <Button key="auto" label="자동" variant={prefs.scheme === 'auto' ? 'primary' : 'secondary'} onPress={() => change($, p => ({ ...p, scheme: 'auto' }))} />
+        <Text dimColor>· 소리</Text>
         <Button
           key="toggle"
           label={prefs.isOn ? '켜짐' : '꺼짐'}
