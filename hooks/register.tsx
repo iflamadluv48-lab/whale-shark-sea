@@ -212,11 +212,20 @@ export const register: Register = on => {
   // 입력창 위의 소리 조절 줄
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const prefs = await read($, prefsAtom)
-    if (e.props.hasSurvey || prefs.isBandHidden) {
+    if (e.props.hasSurvey) {
       return next(e)
     }
 
     const { Box, Button, Text } = $.ui.resolve(e)
+
+    // 숨긴 상태에서도 작은 🐋 버튼은 남겨서 언제든 다시 펼칠 수 있게
+    if (prefs.isBandHidden) {
+      return (
+        <Box flexDirection="row">
+          <Button key="show" label="🐋" plain dimColor onPress={() => change($, p => ({ ...p, isBandHidden: false }))} />
+        </Box>
+      )
+    }
 
     return (
       <Box flexDirection="row" gap={1}>
